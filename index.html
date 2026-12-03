@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>你家水管卡在哪？</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="八個問題，像師傅到府一樣一步步問。找出最可能的堵塞原因、自己能先做什麼、什麼情況該直接叫師傅。">
+<meta property="og:title" content="你家水管卡在哪？排水健檢測驗">
+<meta property="og:description" content="八個問題，一分鐘，找出排水堵塞的原因和處理方式。">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* 版面概念：手機單欄，像師傅的檢修單——PVC 灰管線、清水藍、只在「堵塞點」用工地橘。
+   顏色只動這裡。這頁刻意只做淺色版。 */
+:root{
+  color-scheme: light;
+  --ink:#10262F;        /* 主文字：深水色 */
+  --water:#1B7690;      /* 清水藍：主色 */
+  --water-2:#3C9FB9;
+  --water-soft:#D3E9EF;
+  --pvc:#D7DDE0;        /* PVC 管灰 */
+  --pvc-dark:#93A3AA;
+  --pvc-soft:#EBF0F2;
+  --bg:#F1F4F5;
+  --paper:#FFFFFF;
+  --line:#D5DDE0;
+  --muted:#5A6E77;
+  --hazard:#E3672A;     /* 工地橘：只用在堵塞點 */
+  --hazard-soft:#FCEADF;
+  --ok:#2C8A5A; --warn:#D3951B; --alert:#CF4330;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{font-family:var(--f-body);background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--water-2);outline-offset:2px}
+#app{max-width:560px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.screen{display:none;padding-block:0 56px}
+.screen.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mono{font-family:var(--f-mono);letter-spacing:.06em}
+
+/* ---------- 封面 ---------- */
+.intro{padding-top:40px;text-align:center}
+.eyebrow{font-family:var(--f-mono);font-size:12.5px;letter-spacing:.24em;color:var(--water);font-weight:600}
+.hero-art{margin:18px auto 6px;max-width:400px}
+.hero-art svg{display:block;width:100%;height:auto}
+.intro h1{font-size:clamp(34px,9vw,44px);font-weight:900;line-height:1.25;letter-spacing:.02em;text-wrap:balance;margin-top:6px}
+.intro .lede{color:var(--muted);font-size:16px;margin:16px auto 0;max-width:23em;line-height:1.9;text-wrap:pretty}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 28px}
+.chips span{font-size:13.5px;padding:6px 14px;border-radius:100px;background:var(--paper);border:1px solid var(--line);color:var(--ink)}
+.chips b{font-family:var(--f-mono);color:var(--water);font-weight:600;margin-right:4px}
+.btn{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:700;cursor:pointer;padding:16px 44px;border-radius:100px;border:0;background:var(--water);color:#fff;letter-spacing:.08em;transition:transform .15s,background .15s}
+.btn:hover{background:#166379}
+.btn:active{transform:scale(.97)}
+.note{font-size:13px;color:var(--muted);margin-top:16px}
+
+/* 封面插圖動畫 */
+.drop{fill:var(--water-2);animation:fall 2.4s ease-in infinite;opacity:0}
+.drop.d2{animation-delay:.8s}.drop.d3{animation-delay:1.6s}
+@keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(46px);opacity:0}}
+.flow{stroke-dasharray:5 11;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+
+/* ---------- 題目 ---------- */
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);padding:18px 0 14px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px}
+.back{border:0;background:none;cursor:pointer;font-size:14px;color:var(--muted);padding:6px 2px;display:inline-flex;align-items:center;gap:4px;min-width:64px}
+.back[hidden]{display:inline-flex!important;visibility:hidden}
+.pipe{height:10px;border-radius:10px;background:var(--pvc);box-shadow:inset 0 1px 2px rgba(16,38,47,.16);overflow:hidden}
+.pipe i{display:block;height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,var(--water),var(--water-2));transition:width .45s ease}
+.qnum{font-family:var(--f-mono);font-size:13px;color:var(--muted);min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.qtitle{font-size:24px;font-weight:700;line-height:1.45;margin:14px 0 4px;text-wrap:balance}
+.qsub{font-size:14px;color:var(--muted);margin-bottom:18px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper);cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .12s}
+.opt:hover{border-color:var(--water-2)}
+.opt:active{transform:scale(.985)}
+.opt.sel{border-color:var(--water);box-shadow:inset 0 0 0 1px var(--water);background:#F7FBFC}
+.ic{flex:none;width:44px;height:44px;border-radius:50%;background:var(--pvc-soft);color:var(--water);display:grid;place-items:center}
+.ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.opt.sel .ic{background:var(--water);color:#fff}
+.tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.tx b{font-weight:500;font-size:16px;line-height:1.5}
+.tx small{font-size:13px;color:var(--muted);line-height:1.55}
+
+/* ---------- 結果 ---------- */
+.result{padding-top:26px}
+.card{background:var(--paper);border-radius:18px;overflow:hidden;box-shadow:0 20px 50px -28px rgba(16,38,47,.45);margin-bottom:22px}
+.head{padding:28px 24px 22px}
+.head .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.22em;color:var(--water);font-weight:600}
+.head h2{font-size:clamp(30px,8vw,36px);font-weight:900;line-height:1.3;margin-top:8px;text-wrap:balance}
+.head .en{font-family:var(--f-mono);font-size:13px;color:var(--muted);letter-spacing:.12em;margin-top:2px}
+.head .tag{font-size:17px;font-weight:500;margin-top:14px;line-height:1.6;text-wrap:pretty}
+.urg{margin-top:20px}
+.urg .bar{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.urg .seg{height:8px;border-radius:4px;background:var(--pvc)}
+.urg .lbls{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.urg .lbls span:nth-child(2){text-align:center}.urg .lbls span:nth-child(3){text-align:right}
+.urg .lbls .on{color:var(--ink);font-weight:700}
+.urg .say{margin-top:12px;font-size:14.5px;line-height:1.75;padding:11px 14px;border-radius:10px;background:var(--pvc-soft)}
+.urg .say b{font-weight:700}
+
+.plan{background:var(--pvc-soft);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:20px 20px;border-block:1px solid var(--line);padding:10px 8px 8px}
+.plan svg{display:block;width:100%;height:auto;max-width:440px;margin:0 auto}
+.plan .cap{font-size:13px;color:var(--muted);text-align:center;padding:4px 10px 2px}
+.plan .cap b{color:var(--hazard);font-weight:700}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+
+.body{padding:24px 24px 26px;display:flex;flex-direction:column;gap:26px}
+.desc{font-size:15.5px;line-height:1.95;color:#2B3F47}
+.sec h3{font-size:14px;font-weight:700;color:var(--water);letter-spacing:.08em;margin-bottom:8px;display:flex;align-items:baseline;gap:8px}
+.sec h3 .mono{font-size:11px;color:var(--pvc-dark);font-weight:600;letter-spacing:.16em}
+.sec ul,.sec ol{list-style:none;display:flex;flex-direction:column}
+.sec li{font-size:15px;line-height:1.7;padding:9px 0 9px 28px;position:relative;border-bottom:1px solid var(--pvc-soft)}
+.sec li:last-child{border-bottom:0}
+.dots li::before{content:"";position:absolute;left:6px;top:18px;width:7px;height:7px;border-radius:50%;background:var(--water-2)}
+.steps{counter-reset:s}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:10px;width:20px;height:20px;border-radius:50%;background:var(--water);color:#fff;font-family:var(--f-mono);font-size:12px;font-weight:600;display:grid;place-items:center;line-height:1}
+.nos li::before,.nos li::after{content:"";position:absolute;left:4px;top:19px;width:12px;height:2px;border-radius:1px;background:var(--alert);transform:rotate(45deg)}
+.nos li::after{transform:rotate(-45deg)}
+.sec p.t{font-size:15px;line-height:1.85}
+.price{margin-top:10px;display:flex;gap:10px;align-items:baseline;font-size:14px;padding:11px 14px;border:1px dashed var(--pvc-dark);border-radius:10px}
+.price .mono{flex:none;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.14em}
+.tip{background:var(--water);color:#fff;border-radius:14px;padding:18px 20px}
+.tip .k{font-size:12.5px;letter-spacing:.14em;opacity:.8;margin-bottom:4px}
+.tip p{font-size:18px;font-weight:700;line-height:1.6;text-wrap:balance}
+.notes{display:flex;flex-direction:column;gap:8px}
+.notes div{display:flex;gap:10px;font-size:14.5px;line-height:1.75;background:var(--hazard-soft);border-radius:10px;padding:11px 14px}
+.notes svg{flex:none;width:20px;height:20px;margin-top:3px;fill:none;stroke:var(--hazard);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.alt{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.alt .k{font-size:12.5px;color:var(--muted);letter-spacing:.1em}
+.alt b{font-size:18px;font-weight:700;display:inline-block;margin-top:2px}
+.alt .e{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-left:8px;letter-spacing:.1em}
+.alt .q{font-size:14.5px;color:#2B3F47;margin-top:4px}
+.facts li{font-size:14.5px}
+.foot{border-top:1px solid var(--line);padding:16px 22px 18px;font-size:12.5px;color:var(--muted);line-height:1.8}
+.foot .brand{font-weight:700;color:var(--ink);font-size:13.5px}
+.foot .brand .mono{color:var(--water);font-size:11.5px;margin-left:6px}
+
+/* ---------- 行動按鈕 ---------- */
+.acts{display:flex;flex-direction:column;gap:10px}
+.abtn{display:flex;justify-content:center;align-items:center;gap:8px;text-align:center;font-size:16.5px;font-weight:700;padding:16px;border-radius:100px;letter-spacing:.05em;cursor:pointer;border:1px solid var(--ink);text-decoration:none;transition:transform .15s;background:transparent;color:var(--ink)}
+.abtn:active{transform:scale(.98)}
+.abtn.line{background:#06C755;border-color:#06C755;color:#fff}
+.abtn.main{background:var(--water);border-color:var(--water);color:#fff}
+.phone{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.phone .k{font-size:12.5px;color:var(--muted)}
+.phone a{font-family:var(--f-mono);font-size:20px;font-weight:600;color:var(--ink);text-decoration:none;letter-spacing:.04em;user-select:all}
+.phone button{border:1px solid var(--line);background:var(--pvc-soft);border-radius:100px;padding:8px 16px;font-size:14px;cursor:pointer}
+#copybox{width:100%;min-height:150px;margin-top:4px;font:inherit;font-size:14px;line-height:1.7;padding:12px;border:1px solid var(--water);border-radius:10px;background:var(--paper);color:var(--ink)}
+.retry{display:block;margin:20px auto 0;font-size:15px;color:var(--muted);background:none;border:none;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- 留聯絡方式（有接 Google 表單才顯示） ---------- */
+.lead{background:var(--paper);border:1px solid var(--water-soft);border-radius:16px;padding:22px 20px;margin-top:22px}
+.lead h3{font-size:18px;font-weight:700;text-align:center;line-height:1.55}
+.lead .p{font-size:14px;color:var(--muted);text-align:center;line-height:1.85;margin:8px 0 14px}
+.lead label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+.lead input,.lead textarea{width:100%;font:inherit;font-size:16px;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.lead textarea{min-height:70px;resize:vertical;line-height:1.7}
+.lead input:focus,.lead textarea:focus{outline:none;border-color:var(--water)}
+.lead .send{width:100%;margin-top:16px;font-size:16.5px;font-weight:700;padding:15px;border-radius:100px;border:0;background:var(--ink);color:#fff;cursor:pointer}
+.lead .send:disabled{opacity:.5;cursor:not-allowed}
+.lead .tiny{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+.lead.done{text-align:center;border-color:var(--water)}
+.lead.done .ok{font-size:19px;font-weight:700;color:var(--water);margin-bottom:6px}
+
+.toast{position:fixed;left:50%;bottom:calc(36px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:100px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+  .drop,.flow,.pulse,.screen.on{animation:none}
+  .drop{opacity:1}
+}
+</style>
+
+<div id="app">
+  <!-- 封面 -->
+  <section class="screen on" id="s-intro">
+    <div class="intro">
+      <div class="eyebrow">DRAIN CHECK · 排水健檢</div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 320 196" xmlns="http://www.w3.org/2000/svg">
+          <!-- 牆 -->
+          <rect x="272" y="14" width="18" height="176" fill="#E4E9EB"/>
+          <path d="M272 14v176" stroke="#93A3AA" stroke-width="1.5"/>
+          <!-- 檯面與水槽 -->
+          <path d="M14 46H272" stroke="#93A3AA" stroke-width="3" stroke-linecap="round"/>
+          <path d="M44 46v12q0 24 24 24h44q24 0 24-24V46" fill="#FFFFFF" stroke="#93A3AA" stroke-width="2.5"/>
+          <!-- 落下的水滴 -->
+          <path class="drop" d="M90 8c-3 5-5 7-5 10a5 5 0 0 0 10 0c0-3-2-5-5-10z"/>
+          <path class="drop d2" d="M90 8c-3 5-5 7-5 10a5 5 0 0 0 10 0c0-3-2-5-5-10z"/>
+          <path class="drop d3" d="M90 8c-3 5-5 7-5 10a5 5 0 0 0 10 0c0-3-2-5-5-10z"/>
+          <!-- 存水彎：外框 + 管身 -->
+          <path d="M90 82v38a26 26 0 0 0 52 0v-12h130" fill="none" stroke="#93A3AA" stroke-width="20" stroke-linejoin="round"/>
+          <path d="M90 82v38a26 26 0 0 0 52 0v-12h130" fill="none" stroke="#D7DDE0" stroke-width="15" stroke-linejoin="round"/>
+          <!-- 水封 -->
+          <path d="M90 112v8a26 26 0 0 0 52 0v-8" fill="none" stroke="#3C9FB9" stroke-width="11"/>
+          <!-- 往牆內流的水 -->
+          <path class="flow" d="M150 112H268" fill="none" stroke="#3C9FB9" stroke-width="3" stroke-linecap="round"/>
+          <!-- 標註 -->
+          <g font-family="IBM Plex Mono, Consolas, monospace" font-size="10.5" fill="#5A6E77" letter-spacing=".6">
+            <path d="M116 152l20 22h18" fill="none" stroke="#93A3AA" stroke-width="1"/>
+            <text x="158" y="177">水封 WATER SEAL</text>
+            <path d="M152 92l18-18h10" fill="none" stroke="#93A3AA" stroke-width="1"/>
+            <text x="184" y="77">存水彎 P-TRAP</text>
+            <text x="196" y="132">2" PVC</text>
+          </g>
+        </svg>
+      </div>
+      <h1>你家水管，<br>卡在哪？</h1>
+      <p class="lede">八個問題，像師傅到府一樣一步步問。找出最可能的堵塞原因、自己能先做什麼，還有什麼情況該直接叫人。</p>
+      <div class="chips">
+        <span><b>9</b>種常見堵塞</span>
+        <span><b>3</b>級急迫度</span>
+        <span>師傅行情參考</span>
+      </div>
+      <div><button class="btn" id="startBtn" type="button">開始檢查</button></div>
+      <div class="note">約 1 分鐘 · 選最接近的就好</div>
+    </div>
+  </section>
+
+  <!-- 題目 -->
+  <section class="screen" id="s-quiz">
+    <div class="topbar">
+      <button class="back" id="back" type="button" aria-label="回上一題">‹ 上一題</button>
+      <div class="pipe" role="progressbar" aria-label="作答進度" aria-valuemin="0" aria-valuemax="8" id="pipe"><i id="fill"></i></div>
+      <div class="qnum" id="qnum"></div>
+    </div>
+    <div id="qbody"></div>
+  </section>
+
+  <!-- 結果 -->
+  <section class="screen" id="s-result">
+    <div class="result">
+      <div class="card" id="card"></div>
+      <div class="acts">
+        <a class="abtn line" id="lineBtn" target="_blank" rel="noopener">用 LINE 把診斷傳給師傅</a>
+        <div class="phone" id="phoneBox" hidden>
+          <div><div class="k" id="phoneLabel">師傅專線</div><a id="phoneLink"></a></div>
+          <button type="button" id="phoneCopy">複製號碼</button>
+        </div>
+        <button class="abtn" type="button" id="copyBtn">複製診斷內容</button>
+        <textarea id="copybox" readonly hidden aria-label="診斷內容"></textarea>
+        <button class="abtn main" type="button" id="shareBtn">把測驗分享給朋友</button>
+      </div>
+
+      <div class="lead" id="lead" hidden>
+        <h3>想請師傅直接跟你聯絡？</h3>
+        <div class="p">留個稱呼和電話，師傅看完你的診斷會主動打給你。</div>
+        <label for="ld-name">怎麼稱呼你</label>
+        <input type="text" id="ld-name" autocomplete="name" placeholder="王先生／王小姐">
+        <label for="ld-contact">電話或 LINE ID</label>
+        <input type="text" id="ld-contact" autocomplete="tel" inputmode="tel" placeholder="0912-345-678">
+        <label for="ld-msg">地址區域或補充說明（可不填）</label>
+        <textarea id="ld-msg" placeholder="例如：台中北屯，廚房水槽從上週開始越來越慢"></textarea>
+        <button class="send" id="ld-send" type="button">送出</button>
+        <div class="tiny">只用來跟你聯繫，不會做其他用途。</div>
+      </div>
+      <button class="retry" id="retryBtn" type="button">重新檢查一次</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   ① 師傅的資料：只要改這一區
+   ============================================================ */
+const CONFIG = {
+  brand:   "通管師傅",                 // 店名，例如「阿明水電通管」
+  brandEn: "DRAIN CHECK",
+  motto:   "看得見問題，才通得乾淨",
+  phone:   "",                         // 電話，例如 "0912-345-678"；留空就不顯示
+  lineOA:  "",                         // LINE 官方帳號 ID（@ 要寫成 %40，例如 "%40abc1234"）
+                                       // 留空：按鈕會改成「分享到 LINE」，讓客人自己選師傅的 LINE 傳
+  shareUrl:"https://fooicebo-wq.github.io/drain-check-quiz/",  // 測驗正式網址（分享用）
+  // ▼ 選用：接 Google 表單收名單（和集思居家測驗同一種做法）。留空＝不收、表單自動隱藏
+  formUrl: "",
+  formFields: { name:"", contact:"", message:"", result:"", info:"" }
+};
+
+/* ============================================================
+   ② 圖示（32×32 線條圖）
+   ============================================================ */
+const IC = {
+  sink:'<path d="M5 13h22"/><path d="M8 13v4a8 8 0 0 0 16 0v-4"/><path d="M16 13V7a3 3 0 0 1 5 0"/><path d="M16 25v3"/>',
+  shower:'<path d="M9 4h7v4"/><path d="M11 8h10"/><path d="M13 12v1M16 12v2M19 12v1"/><rect x="7" y="19" width="18" height="8" rx="2"/><path d="M12 19v8M16 19v8M20 19v8"/>',
+  basin:'<path d="M6 12h20l-2 6a6 6 0 0 1-6 4h-4a6 6 0 0 1-6-4z"/><path d="M16 22v6"/><path d="M13 12V8h6"/>',
+  toilet:'<path d="M8 4h7v10H8z"/><path d="M6 14h18v2a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8z"/><path d="M12 24l-1 4h8l-1-4"/>',
+  washer:'<rect x="6" y="4" width="20" height="24" rx="3"/><circle cx="16" cy="17" r="6"/><path d="M10 8h4"/>',
+  multi:'<circle cx="10" cy="10" r="4"/><circle cx="22" cy="10" r="4"/><circle cx="10" cy="22" r="4"/><circle cx="22" cy="22" r="4"/>',
+  slow:'<path d="M12 4s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/><circle cx="23" cy="22" r="6"/><path d="M23 19v3l2 2"/>',
+  pool:'<path d="M16 4v9M12.5 9.5 16 13l3.5-3.5"/><path d="M4 19c3-2 5 2 8 0s5 2 8 0 5 2 8 0"/><path d="M4 25c3-2 5 2 8 0s5 2 8 0 5 2 8 0"/>',
+  smell:'<path d="M10 27c-3-4 3-6 0-10s3-6 0-10"/><path d="M16 27c-3-4 3-6 0-10s3-6 0-10"/><path d="M22 27c-3-4 3-6 0-10s3-6 0-10"/>',
+  bubble:'<circle cx="11" cy="20" r="6"/><circle cx="21" cy="10" r="4"/><circle cx="23" cy="23" r="3"/>',
+  backflow:'<path d="M6 27h20"/><path d="M10 27v-3h12v3"/><path d="M16 19V5M11 10l5-5 5 5"/>',
+  toiletup:'<path d="M5 14h16v2a8 8 0 0 1-8 8 8 8 0 0 1-8-8z"/><path d="M9 24l-1 4h10l-1-4"/><path d="M26 17V5M23 8l3-3 3 3"/>',
+  flash:'<path d="M18 3 8 18h7l-2 11 11-16h-7z"/>',
+  trend:'<path d="M4 8l8 6 6-2 10 12"/><path d="M28 18v6h-6"/>',
+  loop:'<path d="M26 12a10 10 0 0 0-18-3"/><path d="M8 4v5h5"/><path d="M6 20a10 10 0 0 0 18 3"/><path d="M24 28v-5h-5"/>',
+  suitcase:'<rect x="5" y="10" width="22" height="16" rx="3"/><path d="M12 10V6h8v4"/><path d="M5 17h22"/>',
+  rain:'<path d="M9 18a5 5 0 0 1 1-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8z"/><path d="M11 22l-1 4M17 22l-1 4M23 22l-1 4"/>',
+  none:'<circle cx="16" cy="16" r="11"/><path d="M11 16h10"/>',
+  pot:'<path d="M5 16h18v4a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6z"/><path d="M23 18h5"/><path d="M11 12c-1.5-2 1.5-3 0-6M17 12c-1.5-2 1.5-3 0-6"/>',
+  manhole:'<circle cx="16" cy="16" r="11"/><path d="M8 12h16M6.5 16h19M8 20h16"/>',
+  mold:'<path d="M8 23a6 6 0 0 1 2-11 8 8 0 0 1 14 3 5 5 0 0 1-1 8z"/><circle cx="13" cy="18" r="1"/><circle cx="19" cy="17" r="1"/><circle cx="16" cy="21" r="1"/>',
+  single:'<circle cx="16" cy="16" r="10"/><circle cx="16" cy="16" r="3"/>',
+  seesaw:'<path d="M10 4v24M6 8l4-4 4 4M6 24l4 4 4-4"/><path d="M18 12c2-2 4 2 6 0M18 20c2-2 4 2 6 0"/>',
+  upstairs:'<rect x="5" y="4" width="13" height="24"/><path d="M9 9h5M9 14h5M9 19h5"/><path d="M25 6v18M21 20l4 4 4-4"/>',
+  flood:'<path d="M4 15c3-2 5 2 8 0s5 2 8 0 5 2 8 0"/><path d="M4 21c3-2 5 2 8 0s5 2 8 0 5 2 8 0"/><path d="M4 27c3-2 5 2 8 0s5 2 8 0 5 2 8 0"/><path d="M12 9V4M20 9V4"/>',
+  toilets:'<path d="M3 15h11v1a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M4 9h4v6"/><path d="M18 15h11v1a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M19 9h4v6"/><path d="M6 21l-1 5h7l-1-5M21 21l-1 5h7l-1-5"/>',
+  newhouse:'<path d="M5 15 16 6l11 9"/><path d="M8 13v14h16V13"/><path d="M14 27v-6h4v6"/><path d="M26 2v5M23.5 4.5h5"/>',
+  tower:'<rect x="9" y="3" width="14" height="26"/><path d="M13 8h2M17 8h2M13 13h2M17 13h2M13 18h2M17 18h2M15 29v-5h2v5"/>',
+  oldapt:'<rect x="5" y="10" width="22" height="18"/><path d="M5 10l3-4h16l3 4"/><path d="M9 15h3M20 15h3M9 21h3M20 21h3"/><path d="M15 10l2 4-2 3 1 3"/>',
+  townhouse:'<path d="M9 28V10l7-6 7 6v18z"/><path d="M13 14h6M13 19h6M14 28v-4h4v4"/>',
+  lowfloor:'<rect x="8" y="3" width="16" height="26"/><rect x="8" y="20" width="16" height="9" fill="currentColor" fill-opacity=".25" stroke="none"/><path d="M8 20h16M12 8h8M12 13h8"/>',
+  shop:'<path d="M4 12l2-7h20l2 7"/><path d="M4 12a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M6 15v13h20V15"/><path d="M13 28v-7h6v7"/>',
+  hair:'<path d="M8 4c4 6-4 10 0 16s-2 8 0 8"/><path d="M15 4c4 6-4 10 0 16s-2 8 0 8"/><path d="M22 4c4 6-4 10 0 16s-2 8 0 8"/>',
+  wipe:'<rect x="6" y="9" width="20" height="16" rx="2"/><path d="M12 9c0-3 8-3 8 0"/><path d="M11 16h10M11 20h7"/>',
+  away:'<path d="M5 15 16 6l11 9"/><path d="M8 13v14h16V13"/><path d="M21 3a4 4 0 1 0 5 5 5 5 0 0 1-5-5z"/>',
+  shield:'<path d="M16 3l10 4v8c0 7-5 11-10 14C11 26 6 22 6 15V7z"/><path d="M11 16l3 3 7-7"/>',
+  ask:'<circle cx="16" cy="16" r="12"/><path d="M12 12a4 4 0 1 1 6 3.5c-1.5.8-2 1.5-2 3"/><path d="M16 23v.5"/>',
+  bottle:'<path d="M13 3h6v5l3 4v15a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V12l3-4z"/><path d="M10 17h12"/>',
+  plunger:'<path d="M16 3v14"/><path d="M8 25a8 6 0 0 1 16 0z"/><path d="M6 25h20"/>',
+  kettle:'<path d="M6 14h16v8a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M22 17h3a3 3 0 0 1 0 6h-2"/><path d="M11 10c-1.5-2 1.5-3 0-5M17 10c-1.5-2 1.5-3 0-5"/>',
+  grate:'<rect x="6" y="6" width="20" height="20" rx="3"/><path d="M11 6v20M16 6v20M21 6v20"/>'
+};
+const icon = k => '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">'+(IC[k]||IC.ask)+'</svg>';
+const WARN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/></svg>';
+
+/* ============================================================
+   ③ 九種堵塞類型
+   pos：示意圖上的堵塞點；u：基本急迫度（1 可先自救／2 建議預約／3 盡快處理）
+   ============================================================ */
+const TYPES = {
+  grease:{ zh:"油垢堵塞型", en:"GREASE BUILD-UP", u:2, pos:[106,131], where:"廚房下方的橫支管",
+    tag:"油湯冷了，就在管子裡結成蠟。",
+    desc:"熱油倒下去是液體，流到幾公尺外的橫管就冷卻凝固，一層一層黏在管壁上，再把飯粒、菜渣抓住。管徑愈縮愈小，排水就愈來愈慢，最後整條塞死。廚房是頭號受害區，店面餐廳更嚴重。",
+    causes:["油湯、炒菜鍋的油直接沖進水槽","管壁油垢把菜渣、咖啡渣黏成一團","橫管坡度小，油脂特別容易在轉角堆積"],
+    diy:["先把水槽濾網和排水口的積渣清掉","倒 50～60°C 的熱水加洗碗精，等 10 分鐘再用清水沖","輕微的話，用酵素型清潔劑連續保養幾天"],
+    dont:["別倒滾水，家用 PVC 管 60～70°C 就會變形","別把強酸、強鹼、漂白水混著倒","別指望小蘇打加白醋，它只會起泡，化不掉厚油垢"],
+    pro:"先用電動通管機打通，再用高壓水刀把管壁的油垢洗乾淨。只打通不洗管，通常幾個月後又會塞。",
+    price:"一般通管約 NT$2,000～3,000；加做水刀洗管會更高，依管長現場報價。",
+    tip:"油先用紙擦，湯先倒進廚餘，水槽只讓水下去。" },
+
+  hair:{ zh:"毛髮皂垢型", en:"HAIR & SOAP SCUM", u:1, pos:[160,124], where:"浴室地排的落水頭下方",
+    tag:"頭髮加沐浴乳，是排水孔裡最黏的組合。",
+    desc:"頭髮不會溶解，碰到洗髮精、沐浴乳的皂垢和皮屑，就纏成一團濕黏的毛球，卡在落水頭底下或存水彎裡。好消息是它多半卡在離排水口不遠的地方，自己處理的成功率很高。",
+    causes:["長髮、寵物毛每天少量流進去","皂垢把毛髮黏成團，還會長出黏膜和霉味","落水頭沒有攔毛網，或很久沒拆開清"],
+    diy:["拆開落水頭的蓋子，把看得到的毛髮夾出來","用有倒鉤的塑膠通管條往下勾","清完放一個攔毛網，每週倒一次"],
+    dont:["別用衣架硬捅，容易把毛團推得更深","別一直倒通管劑，毛髮很難被藥劑溶乾淨","別拿電動通管條亂鑽，可能刮傷管壁、弄鬆接頭"],
+    pro:"拆開排水口檢查存水彎，用彈簧通管機把毛團絞出來，順便清掉管內的皂垢。",
+    price:"浴室排水孔約 NT$1,500～2,500 / 次。",
+    tip:"一個十幾塊的攔毛網，比一年叫兩次師傅便宜。" },
+
+  object:{ zh:"異物卡管型", en:"FOREIGN OBJECT", u:2, pos:[217,124], where:"馬桶出口的彎道",
+    tag:"不該下去的東西，在轉角卡住了。",
+    desc:"前一天還好好的、突然就塞，通常是有東西卡住：濕紙巾、衛生棉、貓砂、小孩的玩具、刷馬桶的刷頭。這些東西在水裡不會散開，卡在馬桶彎道或管子轉角，愈沖愈緊。",
+    causes:["濕紙巾、衛生棉、貓砂丟進馬桶","小東西掉進洗手台或馬桶，像瓶蓋、牙刷、玩具","一次丟太多衛生紙，沖水量又不夠"],
+    diy:["水位快滿時立刻停手，別再按沖水","關掉馬桶旁邊的止水閥，先止住水","看得到異物就戴手套夾出來；看不到的話用吸盤試一兩次"],
+    dont:["別連按好幾次沖水，滿出來更麻煩","別倒通管劑，藥劑化不了塑膠和布料","吸盤試兩次沒用就停，硬來會把東西推得更深"],
+    pro:"用馬桶專用的通管工具把異物勾出來；卡得太深時，會拆下馬桶從底部取出。",
+    price:"馬桶約 NT$2,000～3,000；需要拆馬桶時另計。",
+    tip:"馬桶只吃三樣東西：水、排泄物、衛生紙。" },
+
+  trap:{ zh:"水封乾掉型", en:"DRY TRAP", u:1, pos:[76,104], where:"排水孔下方的存水彎",
+    tag:"管子沒塞，臭味是從空掉的存水彎跑上來的。",
+    desc:"每個排水孔底下都有一段彎管，叫存水彎，裡面留著一小段水，擋住下水道的臭氣和蟑螂。很久沒用水，這段水大約兩週就會蒸發，臭味就直接衝上來。這是最好處理的一型。",
+    causes:["出遠門，或有一間浴室很少用","老房子的落水頭本身沒有存水彎設計","排水口的防臭蓋卡住，沒有回彈"],
+    diy:["每個排水孔都倒一杯水，臭味通常幾分鐘內就散","很少用的排水孔，每週固定倒一次水","出遠門前，用排水孔蓋或保鮮膜把地排封住"],
+    dont:["別只噴芳香劑，臭味來源還在","別急著倒通管劑，管子根本沒塞","防臭落水頭別買太便宜的，卡到毛就不回彈了"],
+    pro:"倒水沒用的話，師傅會檢查落水頭有沒有存水彎，需要時換成防臭落水頭；老房子可能要改管加裝存水彎。",
+    price:"換防臭落水頭多半是小工程，材料加工錢依款式現場報價。",
+    tip:"出遠門回家，先開窗，再把每個排水孔倒一杯水。" },
+
+  vent:{ zh:"通氣不良型", en:"VENT BLOCKAGE", u:2, pos:[290,20], where:"頂樓的通氣管出口",
+    tag:"管子不是塞住，是喘不過氣。",
+    desc:"水要往下流得順，空氣得同時從頂樓的通氣管補進來。通氣管被鳥巢、落葉堵住，或當初根本沒接好，水一流就把管內抽成負壓，連存水彎裡的水也一起吸走。所以你會聽到咕嚕聲、看到別的孔冒泡、聞到臭味。",
+    causes:["頂樓通氣管出口被鳥巢、落葉、雜物堵住","裝修時通氣管被封掉或接錯","大量排水（馬桶、浴缸）把旁邊排水孔的水封抽乾"],
+    diy:["用水時去看其他排水孔，記下哪幾個會冒泡或掉水位","被抽乾的排水孔先補水，臭味會先改善","大樓住戶可以問管委會，頂樓通氣管最近有沒有人檢查"],
+    dont:["別以為是塞住就一直倒通管劑","別自己爬上屋頂探管口，安全第一","別把冒泡的排水孔整個封死，氣會改從別的孔跑"],
+    pro:"檢查頂樓通氣管口並清除堵塞物；管路設計有問題時，可在適當位置加裝進氣閥補氣。",
+    price:"通氣管清理或加裝進氣閥，需現場勘查後報價。",
+    tip:"咕嚕聲是管子在說：它缺的是空氣，不是力氣。" },
+
+  stack:{ zh:"主幹管回堵型", en:"MAIN STACK BACKUP", u:3, pos:[290,206], where:"大樓主幹管的底部",
+    tag:"不是你家的錯，是整棟樓的水卡在你這層。",
+    desc:"大樓每一戶的排水最後都匯進同一根垂直的主幹管。主幹管底部或轉彎處一塞，上面樓層的水排不下去，就會從最低、壓力最大的那一戶冒出來，所以低樓層最常中獎。這種情況自己通不了，也不該自己通。",
+    causes:["主幹管底部的轉角累積油垢、異物","上層住戶倒了不該倒的東西","大雨或用水尖峰時，流量超過管子負荷"],
+    diy:["先停用冒水的排水孔，周圍用毛巾圍住擋水","拍照、錄影記下冒水的時間和情況","通知管委會或物業，問問其他住戶有沒有一樣的狀況"],
+    dont:["別自己拿通管條往主幹管捅，可能害別戶噴水","別因為急就倒大量通管劑，會流進全棟的管子","先別急著自掏腰包，可能屬於公共管線"],
+    pro:"用大型電動通管機、高壓水刀或 CO₂ 氣壓工具處理主幹管。施工前會先通知各樓層，避免加壓時污水從別戶噴出。",
+    price:"共用管道、長管疏通約 NT$3,500～6,000 起；大樓主幹管洗管依樓層和管長報價。",
+    tip:"低樓層冒水，第一通電話打給管委會，第二通打給師傅。" },
+
+  septic:{ zh:"化糞池・糞管型", en:"SEPTIC & SOIL PIPE", u:3, pos:[335,229], where:"化糞池與糞管",
+    tag:"不是馬桶的問題，是馬桶後面那池滿了。",
+    desc:"好幾間廁所一起沖得慢、沖水時有啵啵聲、屋外人孔飄出臭味，問題多半在糞管或化糞池。化糞池滿了，一樓廁所會最先出狀況，嚴重時會溢出來。透天厝和沒接公共污水下水道的老房子最常見。",
+    causes:["化糞池多年沒抽，污泥快滿了","糞管被衛生棉、濕紙巾卡住","泡麵湯、火鍋湯倒馬桶，油鹽破壞了化糞池裡的細菌"],
+    diy:["先減少用水，暫停洗澡、洗衣，避免溢出","看看屋外的化糞池人孔或水溝有沒有異味、溢流","回想化糞池上次是什麼時候抽的"],
+    dont:["別一直用吸盤通馬桶，問題不在馬桶本身","別往馬桶倒熱油湯或大量清潔劑","別自己打開化糞池人孔，裡面的沼氣有中毒危險"],
+    pro:"先判斷是糞管堵塞還是化糞池滿。糞管用通管機或水刀處理；化糞池滿要請水肥車，每一池都要從大人孔抽乾淨。",
+    price:"糞管疏通約 NT$5,000～6,000；抽水肥約 NT$3,500 起，依池子大小和地區報價。",
+    tip:"化糞池要定期抽，別等它溢出來才想起它。" },
+
+  oldpipe:{ zh:"管路老化・結構型", en:"AGING PIPE", u:2, pos:[190,133], seg:"M90 130 L290 136", where:"整段橫支管",
+    tag:"你一直在通的不是堵塞，是管子本身。",
+    desc:"通了又塞、隔幾個月又來一次，通常代表問題在管子本身。老房子的鑄鐵管內壁鏽蝕粗糙，4 吋管可能被垢縮到剩一半；或是裝修時坡度不夠、彎頭太多，水流太慢，東西就沉在管裡。這一型每通一次只能撐一陣子。",
+    causes:["20 年以上的鑄鐵管鏽蝕，內壁粗糙愛卡垢","橫管坡度不足、轉彎太多，水流速度不夠","裝修留下的水泥、矽利康殘渣卡在管內"],
+    diy:["記下每次堵塞的位置和間隔，給師傅判斷","盯緊油、毛髮、異物三大來源，拉長每次的間隔","有在考慮裝修的話，把排水管列進預算"],
+    dont:["別一直倒強效通管劑，老管會被腐蝕得更快","老舊脆化的管子，別一開始就上最強的水刀","別只求通，不問為什麼一直塞"],
+    pro:"先用管路內視鏡看清楚管內狀況和堵塞點，再決定是洗管、局部換管，還是重新拉管、調整坡度。",
+    price:"管路內視鏡約 NT$4,000～8,000；換管、改管依長度和施工範圍報價。",
+    tip:"一年塞三次，花一次內視鏡的錢，比再通三次划算。" },
+
+  lint:{ zh:"洗衣棉絮型", en:"LAUNDRY LINT", u:1, pos:[86,205], where:"陽台地排與排水支管",
+    tag:"洗衣機每天往地排倒一把棉絮。",
+    desc:"洗衣機排出的水夾著棉絮、毛屑、口袋裡的衛生紙，還有洗衣精殘渣。陽台地排大多只有 2 吋，洗衣機一次大量排水，管子吞不下就從地排冒出來，嚴重時還會滲到樓下。",
+    causes:["洗衣機的棉絮濾網太久沒清","陽台地排卡了落葉、沙土加棉絮","洗衣機排水管直接塞進地排，大量排水來不及消化"],
+    diy:["清洗衣機的棉絮濾網和排水濾網，大約每兩個月一次","拆開陽台落水頭，清掉棉絮、落葉和沙","洗衣機排水口加一個洗衣專用的攔截網"],
+    dont:["別把洗衣機排水管整根塞進地排，空氣進不去會更慢","別拿衣架往下亂捅","別等淹到樓下才處理，滲水會變成鄰居糾紛"],
+    pro:"疏通陽台排水支管，清掉卡在管內的棉絮與泥沙；必要時建議改成洗衣機專用排水口。",
+    price:"一般排水疏通約 NT$1,500～3,000 / 次。",
+    tip:"洗衣機的濾網，是排水管的第一道防線。" }
+};
+const ORDER = ["object","grease","hair","trap","lint","vent","stack","septic","oldpipe"]; // 同分時的優先順序
+
+const URG = [null,
+  {label:"可先自救", color:"var(--ok)",    say:"<b>可以先自己處理。</b>照下面的步驟試試看，兩三天沒改善再找師傅。"},
+  {label:"建議預約", color:"var(--warn)",  say:"<b>建議這幾天預約師傅。</b>自己處理效果有限，拖久了堵塞會更紮實。"},
+  {label:"盡快處理", color:"var(--alert)", say:"<b>請盡快處理。</b>可能影響整個排水系統或會溢流，先減少用水，直接聯絡師傅。"}
+];
+
+/* ============================================================
+   ④ 八個問題
+   s：每個選項替哪幾型加分；w：題目權重；u：至少要到的急迫度；note：結果頁的特別提醒
+   ============================================================ */
+const QUIZ = [
+{ id:"where", short:"位置", w:1.3, title:"哪個地方的排水出問題？", sub:"有好幾個的話，選最嚴重的那一個", options:[
+  {label:"廚房水槽", icon:"sink", s:{grease:4, oldpipe:1}},
+  {label:"浴室地板、淋浴間", icon:"shower", s:{hair:4}},
+  {label:"洗手台", icon:"basin", s:{hair:2, object:2}},
+  {label:"馬桶", icon:"toilet", s:{object:3, septic:2}},
+  {label:"陽台、洗衣機排水", icon:"washer", s:{lint:4}},
+  {label:"好幾個地方都怪怪的", icon:"multi", s:{stack:3, vent:2, septic:2}}
+]},
+{ id:"symptom", short:"狀況", w:1.3, title:"現在的狀況，最像哪一種？", options:[
+  {label:"水會退，但退得很慢", icon:"slow", s:{grease:2, hair:2, lint:1, oldpipe:1}},
+  {label:"完全不通，水積著不退", icon:"pool", s:{object:3, grease:1, hair:1}, u:2},
+  {label:"排水正常，就是會臭", icon:"smell", s:{trap:4, vent:1}},
+  {label:"排水時咕嚕咕嚕、冒泡", icon:"bubble", s:{vent:4, stack:1}},
+  {label:"髒水從別的排水孔冒出來", icon:"backflow", s:{stack:4, septic:2}, u:3,
+   note:"髒水冒出來時，先暫停用水，把冒水的排水孔周圍用毛巾圍住，別讓污水擴散。"},
+  {label:"馬桶水位上升、沖不下去", icon:"toiletup", s:{object:3, septic:2}, u:2,
+   note:"馬桶水位快滿時，先關掉馬桶旁的止水閥，別再按沖水。"}
+]},
+{ id:"onset", short:"開始", w:1.1, title:"問題是怎麼開始的？", options:[
+  {label:"前一天還好好的，突然就塞", icon:"flash", s:{object:4}},
+  {label:"一點一點變慢，拖了好幾週", icon:"trend", s:{grease:2, hair:2, lint:2}},
+  {label:"通過了，沒多久又塞回來", icon:"loop", s:{oldpipe:4, grease:1}},
+  {label:"出遠門回來，或是很少用的那間", icon:"suitcase", s:{trap:4}},
+  {label:"下大雨、或大家都在用水時才發作", icon:"rain", s:{stack:3, septic:1, vent:1}}
+]},
+{ id:"smell", short:"味道", w:1.0, title:"靠近排水孔，聞到什麼味道？", options:[
+  {label:"沒什麼特別的味道", icon:"none", s:{object:1, hair:1, lint:1}},
+  {label:"酸酸的餿水味、油耗味", icon:"pot", s:{grease:4}},
+  {label:"下水道臭味，像壞掉的蛋", icon:"smell", s:{trap:3, vent:2}},
+  {label:"糞便味，連屋外人孔都臭", icon:"manhole", s:{septic:4, stack:1}, u:3},
+  {label:"悶悶的霉味、濕臭味", icon:"mold", s:{hair:2, lint:2}}
+]},
+{ id:"others", short:"其他排水孔", w:1.2, title:"用水的時候，家裡其他排水孔有反應嗎？", options:[
+  {label:"沒反應，只有這一個有問題", icon:"single", s:{object:1, hair:1, grease:1, trap:1}},
+  {label:"別的孔會咕嚕叫、冒泡泡", icon:"bubble", s:{vent:4}},
+  {label:"馬桶水位會忽高忽低", icon:"seesaw", s:{vent:3, stack:1}},
+  {label:"樓上一用水，我家地排就冒水", icon:"upstairs", s:{stack:5}, u:3,
+   note:"樓上用水你家就冒水，很可能是共用管線的問題，請先通知管委會或物業。"},
+  {label:"洗衣機一排水，地板就淹", icon:"flood", s:{lint:4}},
+  {label:"好幾間廁所都沖得很慢", icon:"toilets", s:{septic:4}, u:3}
+]},
+{ id:"house", short:"房子", w:0.8, title:"你住的房子是？", options:[
+  {label:"5 年內的新房子", hint:"施工留下的水泥、矽利康偶爾會卡管", icon:"newhouse", s:{object:1, oldpipe:1}},
+  {label:"10～20 年的電梯大樓", icon:"tower", s:{stack:1, grease:1, vent:1}},
+  {label:"20 年以上的老公寓", icon:"oldapt", s:{oldpipe:3, stack:1},
+   note:"老公寓的鑄鐵管容易鏽蝕卡垢，通管時請師傅先評估管況，別一開始就用最強的水刀。"},
+  {label:"透天厝", icon:"townhouse", s:{septic:2, oldpipe:1}},
+  {label:"大樓的 1～3 樓", hint:"低樓層離主幹管底部最近", icon:"lowfloor", s:{stack:3, septic:1}},
+  {label:"店面、餐廳", icon:"shop", s:{grease:3, stack:1},
+   note:"店面餐廳要定期清截油槽，油脂才不會直接流進排水管。"}
+]},
+{ id:"habit", short:"習慣", w:0.9, title:"哪一個最像你家的日常？", options:[
+  {label:"天天開伙，油湯常倒進水槽", icon:"pot", s:{grease:4}},
+  {label:"家人頭髮長，或有養毛小孩", icon:"hair", s:{hair:4}},
+  {label:"濕紙巾、衛生棉、貓砂會丟馬桶", icon:"wipe", s:{object:4, septic:1}},
+  {label:"衣服多，洗衣機天天轉", icon:"washer", s:{lint:4}},
+  {label:"常常沒人在家，有間廁所幾乎沒用", icon:"away", s:{trap:4}},
+  {label:"都很注意，沒什麼壞習慣", icon:"shield", s:{vent:1, oldpipe:2, stack:1}}
+]},
+{ id:"tried", short:"試過", w:0.7, title:"最後一題：你已經試過什麼方法？", options:[
+  {label:"還沒，想先搞清楚原因", icon:"ask", s:{}},
+  {label:"倒了通管劑，或小蘇打加醋", icon:"bottle", s:{oldpipe:1, object:1},
+   note:"你倒過通管劑：師傅到場時請先告訴他，殘留的強鹼、強酸遇到通管工具會噴濺。也別再加第二種藥劑，混用可能產生有毒氣體。"},
+  {label:"用吸盤或通管條，通了又塞", icon:"plunger", s:{oldpipe:3, grease:1},
+   note:"通了又塞，代表堵塞點可能比通管條碰得到的更深，或管壁已經長了一層垢。這種情況照一次管路內視鏡最划算。"},
+  {label:"沖熱水，有好一點點", icon:"kettle", s:{grease:2},
+   note:"熱水別用滾的：家用 PVC 排水管大約 60～70°C 就會開始軟化，用 50～60°C 比較安全。"},
+  {label:"清過排水孔的頭髮，還是慢", icon:"grate", s:{hair:1, oldpipe:1, lint:1}}
+]}
+];
+
+const FACTS = [
+  "存水彎裡的水大約兩週就會蒸發，出遠門回家先每個排水孔倒一杯水。",
+  "家用 PVC 排水管耐熱大約 60～70°C，滾水會讓管子變形。",
+  "熱油湯倒下去是液體，流到幾公尺外的橫管就冷卻凝固。",
+  "小蘇打加白醋主要是起泡，對厚油垢和毛髮的效果很有限。",
+  "強酸和漂白水混在一起會產生有毒氣體，通管劑千萬別混用。",
+  "老鑄鐵管內壁鏽蝕加上油垢，4 吋管可能縮到剩 2 吋。",
+  "化糞池滿了，通常一樓的廁所會最先出狀況。",
+  "大樓通氣管的出口在頂樓，被鳥巢堵住也會讓樓下咕嚕叫。",
+  "濕紙巾不會像衛生紙一樣在水裡散開，是馬桶堵塞的常客。",
+  "泡麵湯、火鍋湯的油和鹽，會破壞化糞池裡分解污物的細菌。",
+  "洗衣機棉絮濾網建議大約每兩個月清一次。"
+];
+
+/* ============================================================
+   ⑤ 結果頁的管線示意圖（兩層樓剖面）
+   ============================================================ */
+function diagram(t){
+  const [x,y] = t.pos;
+  const P = '#93A3AA', S = '#D7DDE0', T = '#5A6E77';
+  return '<svg viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="管線示意圖，標出'+t.where+'">'
+  // 土壤與地坪
+  +'<rect x="0" y="206" width="360" height="44" fill="#E2E7E3"/>'
+  +'<rect x="0" y="200" width="360" height="6" fill="#C5CED2"/>'
+  // 建築
+  +'<rect x="20" y="42" width="290" height="158" fill="#FFFFFF" stroke="'+S+'" stroke-width="1.5"/>'
+  +'<rect x="14" y="36" width="302" height="7" fill="#C5CED2"/>'
+  +'<rect x="20" y="118" width="290" height="6" fill="#C5CED2"/>'
+  +'<g font-family="IBM Plex Mono, Consolas, monospace" font-size="10" fill="'+T+'" font-weight="600"><text x="28" y="58">2F</text><text x="28" y="140">1F</text></g>'
+  // 主幹管 + 通氣管 + 化糞池
+  +'<path d="M290 12V224H318" fill="none" stroke="'+P+'" stroke-width="8" stroke-linejoin="round"/>'
+  +'<path d="M290 12V224H318" fill="none" stroke="'+S+'" stroke-width="5" stroke-linejoin="round"/>'
+  +'<path d="M283 12h14" stroke="'+P+'" stroke-width="3" stroke-linecap="round"/>'
+  +'<rect x="316" y="212" width="40" height="32" rx="4" fill="#D3DCDF" stroke="'+P+'" stroke-width="1.5"/>'
+  // 2F 橫支管
+  +'<path d="M90 100V130L290 136" fill="none" stroke="'+P+'" stroke-width="6" stroke-linejoin="round"/>'
+  +'<path d="M160 118V132M217 118V133.5" fill="none" stroke="'+P+'" stroke-width="5"/>'
+  // 1F 橫支管
+  +'<path d="M86 200V214L290 220M202 200V217" fill="none" stroke="'+P+'" stroke-width="5" stroke-linejoin="round"/>'
+  // 廚房水槽 + 存水彎
+  +'<path d="M42 84h64" stroke="'+P+'" stroke-width="3" stroke-linecap="round"/>'
+  +'<path d="M48 84v28h52V84" fill="none" stroke="'+S+'" stroke-width="1.5"/>'
+  +'<path d="M58 84v4q0 8 8 8h8q8 0 8-8v-4" fill="#D3E9EF" stroke="'+P+'" stroke-width="1.5"/>'
+  +'<path d="M70 96v4a6 6 0 0 0 12 0h8" fill="none" stroke="'+P+'" stroke-width="4"/>'
+  +'<path d="M74 80v-8h6" fill="none" stroke="'+P+'" stroke-width="2" stroke-linecap="round"/>'
+  // 浴室地排 + 蓮蓬頭
+  +'<rect x="151" y="114" width="18" height="4" rx="1" fill="'+T+'"/>'
+  +'<path d="M174 62v8h-8M162 74v3M166 76v4M170 74v3" fill="none" stroke="'+P+'" stroke-width="2" stroke-linecap="round"/>'
+  // 馬桶
+  +'<rect x="228" y="86" width="10" height="20" rx="2" fill="#FFFFFF" stroke="'+P+'" stroke-width="1.5"/>'
+  +'<path d="M204 102h28v4c0 6-6 10-14 10s-14-4-14-10z" fill="#FFFFFF" stroke="'+P+'" stroke-width="1.5"/>'
+  +'<rect x="212" y="113" width="10" height="5" fill="#FFFFFF" stroke="'+P+'" stroke-width="1.5"/>'
+  // 1F 陽台洗衣機 + 地排
+  +'<rect x="40" y="166" width="30" height="34" rx="3" fill="#FFFFFF" stroke="'+P+'" stroke-width="1.5"/>'
+  +'<circle cx="55" cy="185" r="8" fill="none" stroke="'+P+'" stroke-width="1.5"/>'
+  +'<path d="M70 174q14 0 15 22" fill="none" stroke="'+P+'" stroke-width="2"/>'
+  +'<rect x="79" y="196" width="14" height="4" rx="1" fill="'+T+'"/>'
+  +'<rect x="195" y="196" width="14" height="4" rx="1" fill="'+T+'"/>'
+  // 文字標註
+  +'<g font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="10" fill="'+T+'">'
+  +'<text x="74" y="70" text-anchor="middle">廚房水槽</text>'
+  +'<text x="160" y="108" text-anchor="middle">浴室地排</text>'
+  +'<text x="218" y="80" text-anchor="middle">馬桶</text>'
+  +'<text x="55" y="160" text-anchor="middle">陽台洗衣</text>'
+  +'<text x="202" y="190" text-anchor="middle">1F 地排</text>'
+  +'<text x="275" y="22" text-anchor="end">通氣管</text>'
+  +'<text x="282" y="166" text-anchor="end">主幹管</text>'
+  +'<text x="130" y="152" text-anchor="middle">橫支管</text>'
+  +'<text x="311" y="243" text-anchor="end">化糞池</text>'
+  +'</g>'
+  // 堵塞點
+  +(t.seg ? '<path d="'+t.seg+'" fill="none" stroke="#E3672A" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>' : '')
+  +'<circle class="pulse" cx="'+x+'" cy="'+y+'" r="9" fill="#E3672A" fill-opacity=".35"/>'
+  +'<circle cx="'+x+'" cy="'+y+'" r="9" fill="#E3672A" fill-opacity=".18" stroke="#E3672A" stroke-width="2.5"/>'
+  +'<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="#E3672A"/>'
+  +'</svg>';
+}
+
+/* ============================================================
+   ⑥ 程式（一般不用改）
+   ============================================================ */
+const QP = new URLSearchParams(location.search);
+const SRC = (QP.get('src') || '').slice(0, 40);
+const NOLEAD = QP.get('nolead') === '1';
+const el = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+
+function track(name, params){
+  params = params || {};
+  try{ if(window.gtag) gtag('event', name, params); }catch(e){}
+  try{ if(window.fbq) fbq('trackCustom', name, params); }catch(e){}
+  try{ if(window.parent !== window) window.parent.postMessage({source:'drain-quiz', event:name, params:params}, '*'); }catch(e){}
+}
+
+let SID = '';
+function newSid(){ SID = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function report(p){
+  const F = CONFIG.formFields;
+  if(!CONFIG.formUrl || !F || !F.result) return Promise.resolve(false);
+  const info = [p.type === 'lead' ? '【留資料】' : '【完成測驗】', '急迫度：' + (p.urg || ''),
+    '來源：' + (SRC || document.referrer || '直接進入'), '作答：' + (p.path || ''), 'ID：' + SID].join('　');
+  const body = new FormData();   // 用 FormData，不要改成 URLSearchParams（Google 表單會靜默拒收）
+  body.append(F.result, p.result || ''); body.append(F.info, info);
+  if(F.name) body.append(F.name, p.name || '');
+  if(F.contact) body.append(F.contact, p.contact || '');
+  if(F.message) body.append(F.message, p.message || '');
+  return fetch(CONFIG.formUrl, {method:'POST', mode:'no-cors', body}).then(()=>true).catch(()=>false);
+}
+
+let cur = 0, answers = [], busy = false, R = null;
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); el(id).classList.add('on'); window.scrollTo(0,0); }
+
+function start(){ cur = 0; answers = []; newSid(); track('quiz_start'); render(); show('s-quiz'); }
+
+function render(){
+  const q = QUIZ[cur];
+  el('fill').style.width = (cur / QUIZ.length * 100) + '%';
+  el('pipe').setAttribute('aria-valuenow', cur);
+  el('qnum').textContent = pad(cur + 1) + ' / ' + pad(QUIZ.length);
+  el('back').hidden = cur === 0;
+  let h = '<h2 class="qtitle">' + q.title + '</h2><p class="qsub">' + (q.sub || '選最接近的就好') + '</p><div class="opts">';
+  q.options.forEach((o, i)=>{
+    h += '<button type="button" class="opt' + (answers[cur] === i ? ' sel' : '') + '" data-i="' + i + '">'
+       + '<span class="ic" aria-hidden="true">' + icon(o.icon) + '</span>'
+       + '<span class="tx"><b>' + o.label + '</b>' + (o.hint ? '<small>' + o.hint + '</small>' : '') + '</span></button>';
+  });
+  el('qbody').innerHTML = h + '</div>';
+  busy = false;
+}
+
+function pick(i){
+  if(busy) return; busy = true;
+  answers[cur] = i;
+  const q = QUIZ[cur];
+  el('qbody').querySelectorAll('.opt').forEach((b, j)=>b.classList.toggle('sel', j === i));
+  track('quiz_answer', {question:q.id, choice:q.options[i].label, step:cur + 1});
+  setTimeout(()=>{ cur++; if(cur < QUIZ.length){ render(); window.scrollTo(0,0); } else finish(); }, 170);
+}
+function back(){ if(cur > 0){ cur--; render(); } }
+
+function diagnose(ans){
+  const sc = {}; ORDER.forEach(k=>sc[k] = 0);
+  let u = 0; const notes = [];
+  QUIZ.forEach((q, qi)=>{
+    const o = q.options[ans[qi]];
+    for(const k in o.s) sc[k] += o.s[k] * q.w;
+    if(o.u) u = Math.max(u, o.u);
+    if(o.note && notes.indexOf(o.note) < 0) notes.push(o.note);
+  });
+  const ranked = ORDER.slice().sort((a, b)=>sc[b] - sc[a] || ORDER.indexOf(a) - ORDER.indexOf(b));
+  return {key:ranked[0], alt:ranked[1], urg:Math.max(u, TYPES[ranked[0]].u), notes, sc};
+}
+
+function summary(){
+  const t = TYPES[R.key];
+  const lines = ['【排水健檢結果】', '診斷：' + t.zh + '（' + URG[R.urg].label + '）', '也可能是：' + TYPES[R.alt].zh];
+  QUIZ.forEach((q, qi)=>lines.push(q.short + '：' + q.options[answers[qi]].label));
+  lines.push('', '想請師傅幫忙看看，謝謝！');
+  return lines.join('\n');
+}
+
+function finish(){
+  el('fill').style.width = '100%';
+  R = diagnose(answers);
+  const t = TYPES[R.key], a = TYPES[R.alt], U = URG[R.urg];
+  const facts = FACTS.slice().sort(()=>Math.random() - .5).slice(0, 3);
+  const seg = n => '<div class="seg"' + (n <= R.urg ? ' style="background:' + U.color + '"' : '') + '></div>';
+
+  el('card').innerHTML =
+    '<div class="head"><div class="k">DIAGNOSIS · 診斷結果</div><h2>' + t.zh + '</h2><div class="en">' + t.en + '</div>'
+    + '<p class="tag">' + t.tag + '</p>'
+    + '<div class="urg"><div class="bar">' + seg(1) + seg(2) + seg(3) + '</div>'
+    + '<div class="lbls">' + [1,2,3].map(n=>'<span' + (n === R.urg ? ' class="on"' : '') + '>' + URG[n].label + '</span>').join('') + '</div>'
+    + '<div class="say">' + U.say + '</div></div></div>'
+    + '<div class="plan">' + diagram(t) + '<div class="cap">橘色圈是最可能出問題的位置：<b>' + t.where + '</b></div></div>'
+    + '<div class="body">'
+    + '<p class="desc">' + t.desc + '</p>'
+    + (R.notes.length ? '<div class="sec"><h3>依你的回答，特別提醒 <span class="mono">NOTE</span></h3><div class="notes">'
+        + R.notes.map(n=>'<div>' + WARN + '<span>' + n + '</span></div>').join('') + '</div></div>' : '')
+    + '<div class="sec"><h3>最可能的原因 <span class="mono">CAUSE</span></h3><ul class="dots">' + t.causes.map(x=>'<li>' + x + '</li>').join('') + '</ul></div>'
+    + '<div class="sec"><h3>你可以先這樣做 <span class="mono">DIY</span></h3><ol class="steps">' + t.diy.map(x=>'<li>' + x + '</li>').join('') + '</ol></div>'
+    + '<div class="sec"><h3>千萬別這樣做 <span class="mono">DON\'T</span></h3><ul class="nos">' + t.dont.map(x=>'<li>' + x + '</li>').join('') + '</ul></div>'
+    + '<div class="sec"><h3>師傅會怎麼處理 <span class="mono">PRO</span></h3><p class="t">' + t.pro + '</p>'
+    + '<div class="price"><span class="mono">參考行情</span><span>' + t.price + '</span></div></div>'
+    + '<div class="tip"><div class="k">老師傅一句話</div><p>' + t.tip + '</p></div>'
+    + '<div class="alt"><div class="k">也可能是</div><b>' + a.zh + '</b><span class="e">' + a.en + '</span><div class="q">' + a.tag + '</div></div>'
+    + '<div class="sec"><h3>通管冷知識 <span class="mono">FYI</span></h3><ul class="dots facts">' + facts.map(x=>'<li>' + x + '</li>').join('') + '</ul></div>'
+    + '</div>'
+    + '<div class="foot"><div class="brand">' + CONFIG.brand + '<span class="mono">' + CONFIG.brandEn + '</span></div>'
+    + CONFIG.motto + '<br>測驗結果依常見情況推估，實際原因以師傅現場檢查為準。行情為 2026 年網路公開資料，依地區與現場狀況而異。</div>';
+
+  const txt = summary();
+  el('lineBtn').href = CONFIG.lineOA
+    ? 'https://line.me/R/oaMessage/' + CONFIG.lineOA + '/?' + encodeURIComponent(txt)
+    : 'https://line.me/R/share?text=' + encodeURIComponent(txt);
+  el('lineBtn').onclick = ()=>track('quiz_cta_line', {result:t.zh});
+
+  if(CONFIG.phone){
+    el('phoneBox').hidden = false;
+    el('phoneLabel').textContent = CONFIG.brand + ' 專線';
+    el('phoneLink').textContent = CONFIG.phone;
+    el('phoneLink').href = 'tel:' + CONFIG.phone.replace(/[^\d+]/g, '');
+  }
+  el('copybox').hidden = true;
+
+  const path = QUIZ.map((q, qi)=>q.id + ':' + q.options[answers[qi]].label).join('|');
+  track('quiz_complete', {result:t.zh, alt:a.zh, urgency:U.label, path});
+  report({type:'done', result:t.zh, urg:U.label, path});
+
+  const box = el('lead');
+  box.hidden = !CONFIG.formUrl || NOLEAD;
+  box.classList.remove('done');
+  if(!box.dataset.html) box.dataset.html = box.innerHTML; else box.innerHTML = box.dataset.html;
+  const send = el('ld-send'); if(send) send.onclick = sendLead;
+
+  show('s-result');
+}
+
+function sendLead(){
+  const name = el('ld-name').value.trim(), contact = el('ld-contact').value.trim(), msg = el('ld-msg').value.trim();
+  if(!contact){ toast('請留一個電話或 LINE ID，師傅才聯絡得到你'); el('ld-contact').focus(); return; }
+  const btn = el('ld-send'); btn.disabled = true; btn.textContent = '送出中…';
+  const t = TYPES[R.key];
+  report({type:'lead', name, contact, message:msg, result:t.zh, urg:URG[R.urg].label,
+          path:QUIZ.map((q, qi)=>q.short + ':' + q.options[answers[qi]].label).join('|')})
+    .then(()=>{
+      track('quiz_lead', {result:t.zh});
+      const box = el('lead'); box.classList.add('done');
+      box.innerHTML = '<div class="ok">收到了！</div><div class="p">師傅看完你的診斷，會盡快跟你聯絡。</div>';
+    });
+}
+
+function copyText(txt, ok){
+  const fallback = ()=>{
+    const ta = el('copybox'); ta.value = txt; ta.hidden = false; ta.focus(); ta.select();
+    toast('文字已選取，請按「複製」或長按複製');
+  };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(()=>toast(ok), fallback); return;
+    }
+  }catch(e){}
+  fallback();
+}
+
+function doShare(){
+  const t = TYPES[R.key];
+  const url = CONFIG.shareUrl || location.href.split('?')[0];
+  const txt = '我家排水的診斷是【' + t.zh + '】：' + t.tag + '\n你家水管卡在哪？一分鐘測一下：\n' + url;
+  track('quiz_share', {result:t.zh});
+  if(navigator.share){
+    navigator.share({title:'你家水管卡在哪？', text:txt}).catch(err=>{ if(!err || err.name !== 'AbortError') copyText(txt, '已複製，貼給朋友吧'); });
+  }else copyText(txt, '已複製，貼給朋友吧');
+}
+
+let tt;
+function toast(m){ const t = el('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>t.classList.remove('on'), 2800); }
+
+el('startBtn').addEventListener('click', start);
+el('back').addEventListener('click', back);
+el('qbody').addEventListener('click', e=>{ const b = e.target.closest('.opt'); if(b) pick(+b.dataset.i); });
+el('copyBtn').addEventListener('click', ()=>copyText(summary(), '診斷內容已複製，可以貼給師傅'));
+el('phoneCopy').addEventListener('click', ()=>copyText(CONFIG.phone, '號碼已複製'));
+el('shareBtn').addEventListener('click', doShare);
+el('retryBtn').addEventListener('click', ()=>{ track('quiz_retry'); show('s-intro'); });
+</script>
+</html>
